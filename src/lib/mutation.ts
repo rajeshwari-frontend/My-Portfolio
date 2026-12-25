@@ -10,7 +10,10 @@ async function mutate(section: Section, req: Request, context?: Context) {
   if (!(await admin())) return failure("Sign in again", 401);
   if (
     req.headers.get("x-portfolio-action") !== "edit" ||
-    req.headers.get("sec-fetch-site") === "cross-site"
+    req.headers.get("sec-fetch-site") === "cross-site" ||
+    (req.headers.has("origin") &&
+      req.headers.get("origin") !==
+        process.env.NEXTAUTH_URL?.replace(/\/$/, ""))
   )
     return failure("Invalid request", 403);
   const id = context ? (await context.params).id : undefined;

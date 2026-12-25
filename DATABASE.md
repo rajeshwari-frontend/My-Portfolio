@@ -1,4 +1,4 @@
-# Phase 4 · Persistent portfolio
+# Phase 5 · Persistent portfolio
 
 ## Local setup
 
@@ -6,7 +6,17 @@ PostgreSQL needs to be running. On a fresh checkout use Node 24 LTS and npm, run
 
 Once per database run `npm run admin:create` in an interactive terminal. The prompt asks for an email and a password of 15–256 characters twice. It hides the password and stores a salted scrypt hash. Run `npm run dev` and visit http://localhost:3000/admin to sign in. On a fresh database save Profile before Settings. Until a profile exists the homepage shows a coming-soon message.
 
-The Phase 4 login uses one eight-hour session per account. Signing in again replaces the previous session. An HTTP-only cookie holds a random token and the database stores its digest. Sign out revokes it. This interim implementation is for local development. Phase 5 will introduce Auth.js. Add login and contact throttling before deployment.
+## Authentication
+
+Set NEXTAUTH_URL to the exact browser origin, locally http://localhost:3000. Use the public HTTPS origin in production. On a fresh checkout generate NEXTAUTH_SECRET with a password manager or the command below. Save the value in .env locally or in the deployment secret manager. Use a separate stable secret per environment. Restart Next.js after changing .env.
+
+    node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+
+Auth.js (next-auth 4) verifies the existing admin email and scrypt password through the Credentials provider. There is no public registration. The encrypted session cookie contains a random identifier. PostgreSQL stores its digest and an absolute eight-hour expiry. Signing in again replaces the current session. Signing out revokes it. Old Phase 4 cookies are ignored. Admin pages, inbox reads and writes check the session on the server.
+
+## Rate limits
+
+PostgreSQL counts requests in 15-minute windows. Five login attempts per normalized email are allowed before a cooldown. A successful login resets that email's count. There are also 30 attempts per site per window and at most two password checks at once per server process. Contact submissions allow five per normalized email and 60 site-wide per window. Excess submissions return HTTP 429 with Retry-After in seconds. Invalid form data does not count. Email counter keys are HMACs. Shared ceilings can temporarily block legitimate users during high traffic. Configure upstream traffic controls before public deployment.
 
 ## How a change travels
 

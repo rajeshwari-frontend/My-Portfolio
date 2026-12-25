@@ -8,7 +8,7 @@ export default async function setup() {
     if (rows[0].name !== "portfolio_test")
       throw new Error("Expected isolated test database");
     await c.query(
-      'TRUNCATE "User","ContactMessage","Profile","Skill","Experience","Project" CASCADE',
+      'TRUNCATE "RateLimit","User","ContactMessage","Profile","Skill","Experience","Project" CASCADE',
     );
     const password = randomBytes(24).toString("hex"),
       salt = randomBytes(16);

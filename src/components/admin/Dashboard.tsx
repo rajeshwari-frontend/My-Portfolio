@@ -1,5 +1,5 @@
 "use client";
-import { signOut } from "@/app/admin/actions";
+import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -95,9 +95,12 @@ export default function Dashboard({
             View portfolio
           </Link>
         </nav>
-        <form action={signOut}>
-          <button className="btn mt-6">Sign out</button>
-        </form>
+        <button
+          className="btn mt-6"
+          onClick={() => signOut({ callbackUrl: "/admin" })}
+        >
+          Sign out
+        </button>
       </aside>
       <main
         id="main"
