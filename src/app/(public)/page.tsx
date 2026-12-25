@@ -1,12 +1,15 @@
+import { metadataFor } from "@/lib/seo";
 import Portfolio from "@/components/portfolio/Portfolio";
 import { getProfile, publicData } from "@/lib/services/views";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const profile = await getProfile();
-  return {
-    title: profile?.seoTitle ?? "Portfolio",
-    description: profile?.seoDescription,
-  };
+  return metadataFor(
+    profile?.seoTitle ?? "Portfolio",
+    profile?.seoDescription ?? "",
+    "/",
+    profile?.image,
+  );
 }
 export default async function Page() {
   const data = await publicData();

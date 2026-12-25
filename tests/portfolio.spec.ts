@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("/admin");
@@ -12,18 +13,32 @@ test("database project lifecycle", async ({ page }) => {
   await page.getByLabel("Project title").fill("Temporary test");
   await page.getByLabel("Description").fill("For browser verification only");
   await page.getByLabel("Technologies").fill("React");
+  const buffer = await sharp({
+    create: { width: 32, height: 20, channels: 3, background: "white" },
+  })
+    .jpeg()
+    .toBuffer();
+  await page
+    .getByLabel("Upload image")
+    .setInputFiles({ name: "project.jpg", mimeType: "image/jpeg", buffer });
+  await expect(page.locator('input[name="image"]')).toHaveValue(/\.webp$/);
   await page.getByLabel("Featured").selectOption("Yes");
-  await page.getByText("Save changes").click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Temporary test")).toBeVisible();
   await page.getByText("View portfolio").click();
   await page.getByText("View project", { exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Temporary test" }),
   ).toBeVisible();
+  await expect(page).toHaveTitle("Temporary test");
+  await expect(page.getByRole("img", { name: "Temporary test" })).toBeVisible();
+  expect(await (await page.request.get("/sitemap.xml")).text()).toContain(
+    page.url(),
+  );
   await page.goto("/admin/projects");
   await page.getByText("Edit", { exact: true }).click();
   await page.getByLabel("Project title").fill("Updated title");
-  await page.getByText("Save changes").click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Updated title")).toBeVisible();
   await page.getByText("Delete", { exact: true }).click();
   await page.getByText("Confirm deletion").click();
@@ -55,8 +70,9 @@ test("mobile contact and inbox", async ({ page }) => {
 test("profile survives reload and updates public page", async ({ page }) => {
   await page.goto("/admin/profile");
   const name = page.locator('[name="name"]');
+  await expect(name).toHaveValue("Test");
   await name.fill("Preview name");
-  await page.getByText("Save changes").click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
   await page.reload();
   await expect(name).toHaveValue("Preview name");

@@ -1,3 +1,4 @@
+import { isMedia } from "./media";
 import { z } from "zod";
 import type { Section } from "./data";
 export const icons = [
@@ -82,6 +83,7 @@ export function schema(section: Section) {
         error("Please shorten this field");
       if (
         type === "url" &&
+        !isMedia(value, key) &&
         !z.url({ protocol: /^https$/ }).safeParse(value).success
       )
         error("Enter a valid HTTPS URL");

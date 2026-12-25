@@ -23,6 +23,10 @@ export default defineConfig({
     timeout: 90000,
     env: {
       DATABASE_URL: database.href,
+      TEST_MEDIA: "1",
+      SUPABASE_URL: "",
+      SUPABASE_STORAGE_KEY: "",
+      SUPABASE_BUCKET: "",
       NEXTAUTH_URL: "http://127.0.0.1:3217",
       NEXTAUTH_SECRET: randomBytes(48).toString("base64url"),
     },

@@ -101,11 +101,14 @@ export default function Portfolio({ data }: { data: Omit<Data, "messages"> }) {
               <CodeXml className="text-accent" />
               {p.name.split(" ")[0]}
             </a>
-            <nav className="hidden gap-8 text-sm text-muted md:flex">
+            <nav
+              aria-label="Main"
+              className="hidden gap-8 text-sm text-muted md:flex"
+            >
               <Navigation />
             </nav>
             <button
-              className="md:hidden"
+              className="grid size-11 place-items-center md:hidden"
               aria-label="Toggle navigation"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
@@ -113,7 +116,10 @@ export default function Portfolio({ data }: { data: Omit<Data, "messages"> }) {
               {open ? <X /> : <Menu />}
             </button>
             {open && (
-              <nav className="panel absolute top-full z-10 grid w-full gap-5 md:hidden">
+              <nav
+                aria-label="Mobile"
+                className="panel absolute top-full z-10 grid w-full gap-5 md:hidden"
+              >
                 <Navigation close={() => setOpen(false)} />
               </nav>
             )}
@@ -127,7 +133,7 @@ export default function Portfolio({ data }: { data: Omit<Data, "messages"> }) {
               <span className="h-px w-9 bg-accent" />
               HELLO, I’M
             </div>
-            <h1 className="text-6xl font-bold tracking-tighter sm:text-8xl">
+            <h1 className="text-5xl font-bold tracking-tighter sm:text-7xl lg:text-8xl">
               {p.name}
               <span className="text-neon">.</span>
             </h1>
@@ -233,7 +239,7 @@ export default function Portfolio({ data }: { data: Omit<Data, "messages"> }) {
           <span>
             © {new Date().getFullYear()} {p.name}
           </span>
-          <nav className="flex flex-wrap gap-4">
+          <nav aria-label="Footer" className="flex flex-wrap gap-4">
             <Navigation />
           </nav>
           <Social profile={p} />

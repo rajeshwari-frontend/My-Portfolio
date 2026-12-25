@@ -7,6 +7,12 @@
       scroll-behavior: smooth;
     }
     a,
+    input,
+    textarea,
+    select,
+    form > div {
+      min-width: 0;
+    }
     button {
       transition:
         color 0.2s,
@@ -51,6 +57,9 @@
   }
 }
 @layer components {
+  .panel {
+    min-width: 0;
+  }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-primary/60 px-5 py-3 font-semibold text-sm;
   }

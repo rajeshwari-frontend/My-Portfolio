@@ -6,7 +6,7 @@ import type { Section } from "@/features/portfolio/data";
 import { write, remove, type Collection } from "./services/mutations";
 type Context = { params: Promise<{ id: string }> };
 
-async function mutate(section: Section, req: Request, context?: Context) {
+export async function authorizeWrite(req: Request) {
   if (!(await admin())) return failure("Sign in again", 401);
   if (
     req.headers.get("x-portfolio-action") !== "edit" ||
@@ -16,6 +16,10 @@ async function mutate(section: Section, req: Request, context?: Context) {
         process.env.NEXTAUTH_URL?.replace(/\/$/, ""))
   )
     return failure("Invalid request", 403);
+}
+async function mutate(section: Section, req: Request, context?: Context) {
+  const denied = await authorizeWrite(req);
+  if (denied) return denied;
   const id = context ? (await context.params).id : undefined;
   if (context && !z.cuid().safeParse(id).success)
     return failure("Invalid ID", 400);
