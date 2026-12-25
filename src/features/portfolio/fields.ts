@@ -64,7 +64,22 @@ export const fields: Record<Section, Field[]> = {
   ],
 };
 export function schema(section: Section) {
-  return z.record(z.string(), z.string().trim()).superRefine((values, ctx) => {
+  const normalized = z
+    .record(z.string(), z.string().trim())
+    .transform((values) => {
+      for (const [key, , type] of fields[section]) {
+        const value = values[key];
+        if (
+          type === "url" &&
+          value &&
+          /^www\.[a-z0-9-]+\.[a-z0-9-]+/i.test(value)
+        ) {
+          values[key] = "https://" + value;
+        }
+      }
+      return values;
+    });
+  return normalized.superRefine((values, ctx) => {
     for (const [key, label, type, optional] of fields[section]) {
       const value = values[key];
       function error(message: string) {

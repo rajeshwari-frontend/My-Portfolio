@@ -48,6 +48,8 @@ test("upload, publish and remove a photo and PDF", async ({ page }) => {
     buffer: Buffer.from(await pdf.save()),
   });
   await expect(resume).toHaveValue(/\.pdf$/);
+  const linkedin = page.locator('input[name="linkedin"]');
+  await linkedin.fill("www.linkedin.com/in/test-profile");
   const photo = await image.inputValue(),
     file = await resume.inputValue();
   expect((await api.get(file)).status()).toBe(404);
@@ -67,6 +69,9 @@ test("upload, publish and remove a photo and PDF", async ({ page }) => {
     "http://127.0.0.1:3217/",
   );
   await page.goto("/admin/profile");
+  await expect(linkedin).toHaveValue(
+    "https://www.linkedin.com/in/test-profile",
+  );
   await image.fill("");
   await resume.fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
