@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+
 import {
   ArrowUpRight,
   Download,
@@ -19,8 +19,8 @@ import { Editor } from "@/components/ui/Editor";
 import { Empty } from "@/components/ui/Empty";
 import { Avatar } from "./Avatar";
 import { Project } from "./Projects";
-import { usePreview, save } from "@/features/preview/store";
-import type { Entry } from "@/features/preview/data";
+import { submit } from "@/features/portfolio/store";
+import type { Entry, Data } from "@/features/portfolio/data";
 const icons: Record<string, typeof Code> = {
   Code,
   Braces,
@@ -88,8 +88,7 @@ function Skills({ skills }: { skills: Entry[] }) {
     <Empty>Skills will appear here.</Empty>
   );
 }
-export default function Portfolio() {
-  const data = usePreview();
+export default function Portfolio({ data }: { data: Omit<Data, "messages"> }) {
   const p = data.profile[0];
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -206,37 +205,24 @@ export default function Portfolio() {
         <section id="contact" className="grid gap-8 md:grid-cols-[2fr_3fr]">
           <div>
             <h2>Get in touch</h2>
-            <p>
-              Preview only. Use test data. Messages stay in this tab and aren’t
-              delivered.
-            </p>
-            <Link
-              className="mt-4 inline-block text-accent"
-              href="/admin/messages"
-            >
-              Preview inbox ↗
-            </Link>
+            <p>Send me a message about your project or question.</p>
           </div>
           <div className="panel">
             <Editor
               section="messages"
-              onSave={(values) => {
+              onSave={async (values) => {
+                setNotice("");
                 try {
-                  save({
-                    ...data,
-                    messages: [
-                      {
-                        ...values,
-                        id: crypto.randomUUID(),
-                        read: "No",
-                        date: new Date().toLocaleString(),
-                      },
-                      ...data.messages,
-                    ],
-                  });
-                  setNotice("Saved to the preview inbox.");
-                } catch {
-                  setNotice("Could not save. Check browser storage settings.");
+                  await submit("contact", "POST", values);
+                  setNotice("Thank you. Your message was received.");
+                  return true;
+                } catch (error) {
+                  setNotice(
+                    error instanceof Error
+                      ? error.message
+                      : "Please try again.",
+                  );
+                  return false;
                 }
               }}
             />

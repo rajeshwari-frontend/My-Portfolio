@@ -2,9 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { usePreview } from "@/features/preview/store";
-import type { Entry } from "@/features/preview/data";
-import { Empty } from "@/components/ui/Empty";
+import type { Entry } from "@/features/portfolio/data";
 export function Project({
   item,
   detail = false,
@@ -47,20 +45,5 @@ export function Project({
         {item.demo && <a href={item.demo}>Live demo</a>}
       </div>
     </article>
-  );
-}
-export function ProjectDetail({ id }: { id: string }) {
-  const item = usePreview().projects.find((p) => p.id === id);
-  return (
-    <>
-      <Link className="mb-6 inline-block text-accent" href="/#projects">
-        ← All projects
-      </Link>
-      {item ? (
-        <Project item={item} detail />
-      ) : (
-        <Empty>This project is unavailable in this preview.</Empty>
-      )}
-    </>
   );
 }

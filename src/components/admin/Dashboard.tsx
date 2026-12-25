@@ -1,4 +1,6 @@
 "use client";
+import { signOut } from "@/app/admin/actions";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -16,8 +18,9 @@ import {
   sections,
   type Section,
   type Data,
-} from "@/features/preview/data";
-import { usePreview, save } from "@/features/preview/store";
+  type Entry,
+} from "@/features/portfolio/data";
+import { submit } from "@/features/portfolio/store";
 import { Editor } from "@/components/ui/Editor";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Records } from "./Records";
@@ -29,17 +32,39 @@ const icons = {
   messages: Mail,
   settings: Settings,
 };
-export default function Dashboard({ active }: { active?: Section }) {
-  const data = usePreview();
+export default function Dashboard({
+  active,
+  data,
+}: {
+  active?: Section;
+  data: Data & { messageCount: number };
+}) {
+  const router = useRouter();
   const [notice, setNotice] = useState("");
-  function update(next: Data) {
+  async function update(entry?: Entry, id?: string) {
+    if (!active) return false;
+    const path =
+      (active === "messages" ? "admin/messages" : active) +
+      (id ? "/" + id : "");
     try {
-      save(next);
-      setNotice("Preview updated.");
-    } catch {
-      setNotice("Save failed. Check browser storage.");
+      await submit(
+        path,
+        !entry
+          ? "DELETE"
+          : id || active === "settings" || active === "profile"
+            ? "PATCH"
+            : "POST",
+        entry,
+      );
+      router.refresh();
+      setNotice(entry ? "Changes saved." : "Record deleted.");
+      window.setTimeout(() => setNotice(""), 3500);
+      return true;
+    } catch (error) {
+      if (active !== "settings" && active !== "profile") throw error;
+      setNotice(error instanceof Error ? error.message : "Could not save.");
+      return false;
     }
-    window.setTimeout(() => setNotice(""), 3500);
   }
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -70,6 +95,9 @@ export default function Dashboard({ active }: { active?: Section }) {
             View portfolio
           </Link>
         </nav>
+        <form action={signOut}>
+          <button className="btn mt-6">Sign out</button>
+        </form>
       </aside>
       <main
         id="main"
@@ -77,7 +105,7 @@ export default function Dashboard({ active }: { active?: Section }) {
       >
         <PageHeader
           title={active ? labels[active] : "Overview"}
-          description="Open demo · Changes stay in this tab. Use test data only."
+          description="Changes are published when you save."
         />
         <div className="mt-9">
           {!active ? (
@@ -95,7 +123,9 @@ export default function Dashboard({ active }: { active?: Section }) {
                     <span className="ml-auto text-xl">
                       {s === "profile" || s === "settings"
                         ? "↗"
-                        : data[s].length}
+                        : s === "messages"
+                          ? data.messageCount
+                          : data[s].length}
                     </span>
                   </Link>
                 );
@@ -107,21 +137,15 @@ export default function Dashboard({ active }: { active?: Section }) {
                 key={active}
                 section={active}
                 entry={data[active][0]}
-                onSave={(entry) => update({ ...data, [active]: [entry] })}
+                onSave={update}
               />
-              {active === "settings" && (
-                <p className="mt-5 text-muted">
-                  Preview only. Published metadata will use these fields after
-                  database integration.
-                </p>
-              )}
             </div>
           ) : (
             <Records
               key={active}
               section={active}
               entries={data[active]}
-              commit={(rows) => update({ ...data, [active]: rows })}
+              commit={update}
             />
           )}
         </div>

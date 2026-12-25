@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { type Section, type Entry, labels } from "@/features/preview/data";
+import { type Section, type Entry, labels } from "@/features/portfolio/data";
 import { Editor } from "@/components/ui/Editor";
 import { Empty } from "@/components/ui/Empty";
 export function Records({
@@ -9,7 +9,7 @@ export function Records({
 }: {
   section: Section;
   entries: Entry[];
-  commit: (rows: Entry[]) => void;
+  commit: (entry?: Entry, id?: string) => Promise<boolean>;
 }) {
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState("");
@@ -29,25 +29,28 @@ export function Records({
     Math.max(0, Math.ceil(filtered.length / 6) - 1),
   );
   function open(row?: Entry, deleting = false) {
+    setError("");
     setRevision((v) => v + 1);
     setSelected(row);
     setRemove(deleting);
     dialog.current?.showModal();
   }
-  function finish(rows: Entry[]) {
-    commit(rows);
-    dialog.current?.close();
-  }
-  function upsert(row: Entry) {
-    finish(
-      selected
-        ? entries.map((e) =>
-            e.id === selected.id ? { ...selected, ...row } : e,
-          )
-        : [{ ...row, id: crypto.randomUUID() }, ...entries],
-    );
-    setSearch("");
-    setPage(0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function upsert(row?: Entry) {
+    setBusy(true);
+    try {
+      if (!(await commit(row, selected?.id))) return false;
+      dialog.current?.close();
+      setSearch("");
+      setPage(0);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Save failed");
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
@@ -145,15 +148,24 @@ export function Records({
         ref={dialog}
         className="panel m-auto max-h-[90dvh] w-[min(92vw,40rem)] text-ink backdrop:bg-canvas/80"
         aria-labelledby="modal-title"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
         onClose={() => setSelected(undefined)}
       >
         <h2 id="modal-title" className="mb-5 text-xl font-semibold">
           {remove ? "Delete this record?" : labels[section]}
         </h2>
+        {error && (
+          <p role="alert" className="text-error">
+            {error}
+          </p>
+        )}
         {remove ? (
           <button
             className="btn text-error"
-            onClick={() => finish(entries.filter((e) => e.id !== selected?.id))}
+            disabled={busy}
+            onClick={() => upsert()}
           >
             Confirm deletion
           </button>
@@ -166,6 +178,7 @@ export function Records({
               </p>
               <p className="whitespace-pre-wrap">{selected.message}</p>
               <button
+                disabled={busy}
                 className="btn"
                 onClick={() =>
                   upsert({ read: selected.read === "Yes" ? "No" : "Yes" })
@@ -185,6 +198,7 @@ export function Records({
         )}
         <button
           className="mt-5 block text-muted"
+          disabled={busy}
           onClick={() => dialog.current?.close()}
         >
           Close

@@ -8,6 +8,12 @@ export async function respond(query: () => Promise<unknown>, status = 200) {
     if (data === null) return failure("Record not found", 404);
     return Response.json({ data, error: null }, { status });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error) {
+      if (error.code === "P2002")
+        return failure("This record already exists", 409);
+      if (error.code === "P2025")
+        return failure("Record not found. Save your profile first.", 404);
+    }
     console.error(
       "Portfolio database request failed",
       error instanceof Error ? error.name : "Unknown error",
@@ -24,8 +30,4 @@ export function detail(query: (id: string) => Promise<unknown>) {
     if (!id.success) return failure("Invalid ID", 400);
     return respond(() => query(id.data));
   };
-}
-// Phase 5 will verify Auth.js sessions before allowing inbox access.
-export function protectedRoute() {
-  return failure("Admin sign-in required", 401);
 }

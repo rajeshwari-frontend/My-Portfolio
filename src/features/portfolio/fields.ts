@@ -73,6 +73,11 @@ export function schema(section: Section) {
         if (!optional) error(label + " is required");
         continue;
       }
+      if (Array.isArray(type) && !type.includes(value)) error("Invalid option");
+      if (type === "month" && !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value))
+        error("Use YYYY-MM");
+      if (key === "technologies" && !value.split(",").some((t) => t.trim()))
+        error("Enter a technology");
       if (value.length > (type === "area" ? 4000 : type === "url" ? 2048 : 150))
         error("Please shorten this field");
       if (

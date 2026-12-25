@@ -10,18 +10,12 @@ test("invalid input and private endpoints", async ({ request }) => {
     ).status(),
   ).toBe(422);
   expect((await request.post("/api/projects", { data: {} })).status()).toBe(
-    405,
+    401,
   );
 });
 test("read collections and persist one contact message", async ({
   request,
 }) => {
-  test.skip(
-    process.env.TEST_LOCAL_DB !== "1" ||
-      !process.env.DATABASE_URL?.startsWith("postgresql://portfolio_app:") ||
-      new URL(process.env.DATABASE_URL).hostname !== "127.0.0.1",
-    "Local database only",
-  );
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   const subject = "Test " + crypto.randomUUID();

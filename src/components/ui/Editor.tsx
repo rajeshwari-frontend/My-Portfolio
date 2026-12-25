@@ -1,8 +1,8 @@
 "use client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { fields, schema } from "@/features/preview/fields";
-import type { Entry, Section } from "@/features/preview/data";
+import { fields, schema } from "@/features/portfolio/fields";
+import type { Entry, Section } from "@/features/portfolio/data";
 export function Editor({
   section,
   entry,
@@ -10,13 +10,13 @@ export function Editor({
 }: {
   section: Section;
   entry?: Entry;
-  onSave: (values: Entry) => void;
+  onSave: (values: Entry) => Promise<boolean>;
 }) {
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<Entry>({
     resolver: zodResolver(schema(section)),
     values: entry,
@@ -24,8 +24,8 @@ export function Editor({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => {
-        onSave(values);
+      onSubmit={handleSubmit(async (values) => {
+        if (!(await onSave(values))) return;
         if (section === "messages") reset();
       })}
       className="grid gap-4 sm:grid-cols-2"
@@ -65,8 +65,8 @@ export function Editor({
         );
       })}
       <div className="sm:col-span-2">
-        <button className="btn primary">
-          {section === "messages" ? "Send preview message" : "Save changes"}
+        <button disabled={isSubmitting} className="btn primary">
+          {section === "messages" ? "Send message" : "Save changes"}
         </button>
       </div>
     </form>

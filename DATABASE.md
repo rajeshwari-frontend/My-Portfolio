@@ -1,17 +1,26 @@
-# Phase 3 · Database and API
+# Phase 4 · Persistent portfolio
 
-The dashboard and home page still use session storage. This phase adds a separate server API. A request reaches a route in src/app/api. The service in src/lib/services calls the Prisma client, which sends SQL to PostgreSQL. Only the server reads DATABASE_URL.
+## Local setup
 
-## Fresh checkout
+PostgreSQL needs to be running. On a fresh checkout use Node 24 LTS and npm, run `npm ci`, copy .env.example to .env and set DATABASE_URL to a dedicated PostgreSQL database you own. Keep credentials out of Git. Run `npm run db:migrate` to apply committed migrations. After changing the models run `npm run db:generate` and restart Next.js.
 
-1. Use Node 24 LTS and npm. Run `npm ci` to install packages and generate the Prisma client.
-2. Create an empty PostgreSQL database and a dedicated login that owns it. Copy .env.example to .env and replace DATABASE_URL with your connection URL. Encode special characters in the password. Keep .env private.
-3. Run `npm run db:migrate` to apply committed SQL migrations, then `npm run dev`. After schema changes, run `npm run db:generate` and restart Next.js.
-4. When ready, run `npm run admin:create` in an interactive terminal once. It prompts for an email and a password twice, hides input and stores a salted scrypt hash. Login arrives in Phase 5. Never use real inbox data in this preview.
+Once per database run `npm run admin:create` in an interactive terminal. The prompt asks for an email and a password of 15–256 characters twice. It hides the password and stores a salted scrypt hash. Run `npm run dev` and visit http://localhost:3000/admin to sign in. On a fresh database save Profile before Settings. Until a profile exists the homepage shows a coming-soon message.
 
-## Existing Windows development machine
+The Phase 4 login uses one eight-hour session per account. Signing in again replaces the previous session. An HTTP-only cookie holds a random token and the database stores its digest. Sign out revokes it. This interim implementation is for local development. Phase 5 will introduce Auth.js. Add login and contact throttling before deployment.
 
-The isolated PostgreSQL 18 cluster persists under LocalAppData. After a reboot, run these commands from PowerShell in the project folder if PostgreSQL is stopped.
+## How a change travels
+
+The editor checks the fields, sends JSON to a route handler, then refreshes server data after a successful write. The handler checks the session and request header, validates input, and calls the Prisma service. Related links and technologies update in the same transaction as their parent. The public page uses the same database directly on the server. Messages stay in the protected inbox. Browser preview storage is no longer used or imported.
+
+- GET /api/profile and PATCH /api/profile for the singleton profile. PATCH /api/settings changes SEO.
+- GET and POST /api/skills, /api/projects and /api/experience. Append /{id} for GET, PATCH and DELETE. PATCH takes all editor fields for that section. Dates use YYYY-MM, proficiency uses a numeric string and toggles use Yes or No.
+- POST /api/contact accepts name, email, subject and message. It stores a message without sending email.
+- GET /api/admin/messages lists messages. PATCH or DELETE /api/admin/messages/{id} to update read state or remove a message.
+- Admin mutations require a session and the X-Portfolio-Action header set to edit. Only contact submission is public.
+
+## Windows database startup
+
+Use PowerShell from this machine’s project directory after a reboot. Only start the cluster if status says it is stopped.
 
 ```powershell
 $ctl = ".local/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe"
@@ -20,18 +29,10 @@ $root = Join-Path $env:LOCALAPPDATA MyPortfolioPostgres
 & $ctl start -D "$root/pgdata" -l "$root/postgres.log" -o "-h 127.0.0.1 -p 55438"
 ```
 
-Stop with `& $ctl stop -D "$root/pgdata" -m fast`. If the tools are missing, restore with `npm.cmd install --prefix .local @embedded-postgres/windows-x64@18.7.0-beta.19`. The app uses portfolio_app. Keep the cluster administrator's cluster.env in the local database folder private.
+To stop run `& $ctl stop -D "$root/pgdata" -m fast`. Restore tools with `npm.cmd install --prefix .local @embedded-postgres/windows-x64@18.7.0-beta.19`. Keep cluster.env under LocalAppData private.
 
-## API tests
+## Tests
 
-Open /api/skills, /api/projects or /api/experience in the browser. Empty lists are expected. Each also supports GET by /:id. GET /api/profile returns 404 until a profile exists. No preview entries are imported. GET /api/admin/messages returns 401 until Auth.js. Content mutations arrive with CRUD and authorization. POST /api/contact accepts JSON with name, email, subject and message. It saves a row and returns its ID. The UI does not send these requests yet.
+Run `npm run lint`, `npm run typecheck`, then `npm run build`. With Chrome installed, run `npx playwright test`. Tests start the production server on port 3217. They reset all portfolio tables in the dedicated disposable portfolio_test database before each suite. Never store real data there.
 
-Run `npm run lint`, `npm run typecheck`, and `npm run build`. With local Chrome installed and the local test database selected, run the following in PowerShell. The database test inserts one unique contact and removes it after verification.
-
-```powershell
-$env:TEST_LOCAL_DB = "1"
-npx.cmd playwright test --workers=1
-Remove-Item Env:TEST_LOCAL_DB
-```
-
-Keep this development build private. Add abuse protection for contact submissions before deployment.
+This machine is configured. Elsewhere, create an empty local database called portfolio_test, apply the same migrations to it, and put its DATABASE_URL in .local/test.env using host 127.0.0.1. The production and development database must be separate from this test database.
